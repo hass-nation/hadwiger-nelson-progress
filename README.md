@@ -17,6 +17,14 @@ The construction starts from the 2,242-edge graph used by the current search, re
 - This does not improve the known bounds for the chromatic number of the plane.
 - Prior-art comparison is still in progress; no novelty or record claim is made here.
 
+## December 2026 verification update
+
+**VERIFIED BY CODE:** An independent RUP-only checker, separate from drat-trim, replayed two complete 509-vertex DRAT certificates (86,478 and 112,010 additions) to the empty clause without finding a non-RUP step. A separate audit re-derived both CNFs from the graph edge lists and found zero missing clauses.
+
+**PROVEN (given checked colourings):** A separate 509-vertex, 2,433-edge parts-509 census graph is vertex-critical: all 509 one-vertex deletions are 4-colourable. Every proper induced subgraph is therefore 4-colourable, so deletion-based minimisation cannot produce a smaller non-4-colourable graph from it.
+
+The 2,241-edge candidate below remains the project's edge-count headline; the 2,433-edge graph is a different census graph.
+
 See [RESULTS.md](RESULTS.md), [PROGRESS.md](PROGRESS.md), and [PLANS.md](PLANS.md).
 
-Last updated: 24 November 2026.
+Last updated: 6 December 2026.
