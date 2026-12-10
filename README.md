@@ -28,3 +28,9 @@ The 2,241-edge candidate below remains the project's edge-count headline; the 2,
 See [RESULTS.md](RESULTS.md), [PROGRESS.md](PROGRESS.md), and [PLANS.md](PLANS.md).
 
 Last updated: 6 December 2026.
+
+## Computational essay
+
+A self-checking essay on the 5- and 7-color bounds is published at
+<https://hass-nation.github.io/hadwiger-nelson-progress/>.
+

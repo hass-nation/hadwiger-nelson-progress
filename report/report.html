@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hadwiger&ndash;Nelson problem: a computational essay</title>
+<style>
+:root {
+  --paper: #fbf8f1;
+  --ink: #1d2733;
+  --muted: #5b6572;
+  --line: #ddd5c7;
+  --accent: #b23a48;
+  --accent-soft: #f3e2e0;
+  --card: #fffdf8;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.6;
+  font-size: 17px;
+}
+main { max-width: 980px; margin: 0 auto; padding: 56px 24px 80px; }
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0 0 12px;
+}
+h1 {
+  font-size: clamp(36px, 6vw, 58px);
+  line-height: 1.05;
+  margin: 0 0 20px;
+  letter-spacing: -.02em;
+}
+h2 { font-size: 26px; margin: 48px 0 12px; letter-spacing: -.01em; }
+h3 { font-size: 18px; margin: 24px 0 8px; }
+p { margin: 0 0 16px; }
+.lede { font-size: 20px; color: var(--muted); max-width: 70ch; }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 28px 0 8px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+.card .big { font-size: 34px; font-weight: 750; color: var(--accent); line-height: 1.1; }
+.card .label { font-size: 14px; color: var(--muted); margin-top: 6px; }
+figure {
+  margin: 28px 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px;
+}
+figcaption { font-size: 14px; color: var(--muted); padding: 8px 10px 4px; }
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 18px 0 24px;
+}
+.fact { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; }
+.fact dt {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+.fact dd { margin: 0; font-weight: 700; font-size: 18px; }
+.eq {
+  background: var(--accent-soft);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-family: "Iowan Old Style", Georgia, serif;
+  font-size: 18px;
+  margin: 18px 0;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 4px 10px 8px;
+}
+.swatch { display: inline-flex; align-items: center; gap: 6px; }
+.swatch i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.note {
+  border-top: 1px solid var(--line);
+  margin-top: 48px;
+  padding-top: 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
+code { background: #efe9dd; padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+pre {
+  background: #efe9dd;
+  border-radius: 10px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+pre code { background: none; padding: 0; }
+ul { margin: 0 0 16px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+a { color: #8f2f3b; }
+a:hover { color: var(--accent); }
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 26px 0 8px;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.toc a { text-decoration: none; }
+.callout {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 18px 20px 6px;
+  margin: 24px 0;
+}
+.button {
+  display: inline-block;
+  background: var(--accent);
+  color: #fffdf8;
+  text-decoration: none;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 9px;
+  margin: 2px 8px 12px 0;
+}
+.button:hover { background: #8f2f3b; color: #fffdf8; }
+.button.secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  padding: 8px 14px;
+}
+.small { font-size: 14px; color: var(--muted); }
+.badge {
+  display: inline-block;
+  background: var(--accent-soft);
+  color: #8f2f3b;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 620px) {
+  main { padding: 36px 16px 60px; }
+  body { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+
+<main>
+  <p class="eyebrow">Hadwiger&ndash;Nelson problem &middot; a computational essay</p>
+  <h1>How many colors does the plane need?</h1>
+  <p class="lede">
+    Paint every point of an infinite flat plane. Two points that are exactly
+    one unit apart must not get the same color. The answer is known to be 5, 6 or 7. This page proves both ends of that range: at least 5 with exact unit-distance graphs, and at most 7 with a tiling.
+  </p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="big">&ge; 5</div>
+      <div class="label">The Moser spindle needs 4 colors. A 509-vertex graph, checked with two solvers, needs 5.</div>
+    </div>
+    <div class="card">
+      <div class="big">&le; 7</div>
+      <div class="label">A tiling by hexagons of diameter less than 1,
+      colored with a repeating pattern of seven colors.</div>
+    </div>
+  </div>
+
+  <nav class="toc" aria-label="Contents">
+    <a href="#problem">The problem</a>
+    <a href="#lower-bound">Moser spindle</a>
+    <a href="#golomb">Golomb graph</a>
+    <a href="#five-colors">Five colors</a>
+    <a href="#upper-bound">Seven colors</a>
+    <a href="#rational">Rational plane</a>
+    <a href="#check">Check it</a>
+  </nav>
+
+  <h2 id="problem">The problem</h2>
+  <p>
+    A <em>unit-distance graph</em> is a graph drawn in the plane where every
+    edge joins two points at distance 1. If such a graph needs
+    <em>k</em> colors, the whole plane needs at least <em>k</em> colors.
+    A coloring of the plane gives an upper bound. The question asks for the
+    exact chromatic number of the plane.
+  </p>
+  <p>
+    This page is self-checking. Every finite graph claim below is checked by
+    code with exact arithmetic, and the seven-color bound is a proof. The
+    rational-plane section is the one exception: it states cited theorems
+    and says so.
+  </p>
+
+  <h2 id="lower-bound">Lower bound: the Moser spindle</h2>
+  <p>
+    The Moser spindle (1961) is two diamonds that share the point P. Each
+    diamond is two equilateral triangles glued along an edge. Rotate the
+    second diamond about P so that the two far tips, R and R&prime;, are
+    exactly one unit apart. Rotation keeps all other lengths, so every edge
+    of the drawing has length 1.
+  </p>
+
+  <figure>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 470" width="100%" role="img"><title>Moser spindle: why three colors fail</title><desc>Seven points and eleven unit edges. The two diamonds share P. In any 3-coloring the tips R and R' are forced to the color of P, but R and R' are exactly one unit apart.</desc><rect width="660" height="470" fill="#fbfaf7"/><g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"><path id="unit-circle" d="M 284.84 196.82 A 210.21 210.21 0 0 1 462.10 8.21" fill="none" stroke="#8a6d3b" stroke-width="1.6" stroke-dasharray="7 5" stroke-linecap="round"/></g><g stroke="#2f3437" stroke-width="2.2" stroke-linecap="round"><line x1="178.87" y1="398.00" x2="389.07" y2="398.00"/><line x1="389.07" y1="398.00" x2="494.18" y2="215.95"/><line x1="494.18" y1="215.95" x2="283.97" y2="215.95"/><line x1="283.97" y1="215.95" x2="178.87" y2="398.00"/><line x1="389.07" y1="398.00" x2="283.97" y2="215.95"/><line x1="178.87" y1="398.00" x2="354.04" y2="281.80"/><line x1="354.04" y1="281.80" x2="341.00" y2="72.00"/><line x1="341.00" y1="72.00" x2="165.82" y2="188.20"/><line x1="165.82" y1="188.20" x2="178.87" y2="398.00"/><line x1="354.04" y1="281.80" x2="165.82" y2="188.20"/><line x1="494.18" y1="215.95" x2="341.00" y2="72.00"/></g><g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"><text x="336.52" y="344.98" font-size="14" fill="#6b7685" font-weight="600" text-anchor="middle" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">diamond 1</text><text x="259.93" y="240.00" font-size="14" fill="#6b7685" font-weight="600" text-anchor="middle" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">diamond 2</text></g><g><circle cx="178.87" cy="398.00" r="11" fill="#c43d4b" stroke="#fbfaf7" stroke-width="3"/><circle cx="389.07" cy="398.00" r="11" fill="#2f6db3" stroke="#fbfaf7" stroke-width="3"/><circle cx="283.97" cy="215.95" r="11" fill="#e0a526" stroke="#fbfaf7" stroke-width="3"/><circle cx="494.18" cy="215.95" r="11" fill="#c43d4b" stroke="#fbfaf7" stroke-width="3"/><circle cx="354.04" cy="281.80" r="11" fill="#2f6db3" stroke="#fbfaf7" stroke-width="3"/><circle cx="165.82" cy="188.20" r="11" fill="#e0a526" stroke="#fbfaf7" stroke-width="3"/><circle cx="341.00" cy="72.00" r="11" fill="#3f8f5f" stroke="#fbfaf7" stroke-width="3"/></g><g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#1d2733"><text x="164.48" y="413.30" text-anchor="middle" dominant-baseline="middle">P</text><text x="398.59" y="416.72" text-anchor="middle" dominant-baseline="middle">Q</text><text x="270.38" y="199.94" text-anchor="middle" dominant-baseline="middle">S</text><text x="514.74" y="211.71" text-anchor="middle" dominant-baseline="middle">R</text><text x="370.86" y="294.37" text-anchor="middle" dominant-baseline="middle">Q&#x27;</text><text x="146.55" y="179.86" text-anchor="middle" dominant-baseline="middle">S&#x27;</text><text x="343.95" y="51.21" text-anchor="middle" dominant-baseline="middle">R&#x27;</text></g><g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"><path id="shared-p" d="M 164.87 398.00 A 14.00 14.00 0 0 1 192.87 398.00 A 14.00 14.00 0 0 1 164.87 398.00" fill="none" stroke="#c43d4b" stroke-width="2" stroke-dasharray="3 3"/><path id="tip-r" d="M 480.18 215.95 A 14.00 14.00 0 0 1 508.18 215.95 A 14.00 14.00 0 0 1 480.18 215.95" fill="none" stroke="#2f6db3" stroke-width="1.8" stroke-dasharray="3 4"/><path id="tip-r-prime" d="M 327.00 72.00 A 14.00 14.00 0 0 1 355.00 72.00 A 14.00 14.00 0 0 1 327.00 72.00" fill="none" stroke="#2f6db3" stroke-width="1.8" stroke-dasharray="3 4"/><g id="proof-note" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"><text x="24.00" y="28.00" font-size="14" fill="#1d2733" font-weight="700" text-anchor="start" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">Why 3 colors fail</text><text x="24.00" y="49.00" font-size="14" fill="#4a5563" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">In a 3-coloring, each diamond forces</text><text x="24.00" y="66.00" font-size="14" fill="#4a5563" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">its tips to the color of P.</text><text x="24.00" y="83.00" font-size="14" fill="#4a5563" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">So R and R&#x27; both get P&#x27;s color,</text><text x="24.00" y="100.00" font-size="14" fill="#4a5563" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">but they are exactly 1 apart.</text></g><text x="455.00" y="30.00" font-size="13" fill="#8a6d3b" font-weight="600" text-anchor="start" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">unit circle around R</text><text x="455.00" y="46.00" font-size="13" fill="#8a6d3b" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">R&#x27; lies on it</text><text x="429.59" y="147.98" font-size="14" fill="#2f6db3" font-weight="700" text-anchor="start" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">exactly 1</text><text x="178.87" y="432.00" font-size="11" fill="#c43d4b" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">shared</text></g></svg>
+    <figcaption>
+      A valid four-coloring of the spindle. The exact search finds no proper
+      three-coloring. The dashed arc is part of the unit circle around R;
+      R&prime; lies on it.
+    </figcaption>
+  </figure>
+
+  <dl class="facts">
+    <div class="fact"><dt>Vertices</dt><dd>7</dd></div>
+    <div class="fact"><dt>Unit edges</dt><dd>11</dd></div>
+    <div class="fact"><dt>Unit pairs</dt><dd>11</dd></div>
+    <div class="fact"><dt>Chromatic number</dt><dd>4</dd></div>
+  </dl>
+
+  <h3>Why three colors fail</h3>
+  <p>
+    In one diamond, the edge Q&ndash;S forces Q and S to different colors.
+    The tips P and R both touch Q and S, so in a three-coloring both are
+    forced to the third color. The same argument applies to the second
+    diamond, so P, R and R&prime; all have the same color. But R and
+    R&prime; are one unit apart. That is a contradiction. Four colors are
+    necessary.
+  </p>
+
+  
+  <figure>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 470" width="100%" role="img"><title>The Moser spindle rotation</title><desc>Two diamonds share P. The second diamond turns about P to the angle whose cosine is 5/6 and back. At that position, the tips R and R' are exactly one unit apart.</desc><rect width="660" height="470" fill="#fbfaf7"/><g stroke="#2f3437" stroke-width="2.2" stroke-linecap="round"><line x1="178.87" y1="398.00" x2="389.07" y2="398.00"/><line x1="389.07" y1="398.00" x2="494.18" y2="215.95"/><line x1="494.18" y1="215.95" x2="283.97" y2="215.95"/><line x1="283.97" y1="215.95" x2="178.87" y2="398.00"/><line x1="389.07" y1="398.00" x2="283.97" y2="215.95"/></g><g><circle cx="389.07" cy="398.00" r="11" fill="#2f6db3" stroke="#fbfaf7" stroke-width="3"/><circle cx="283.97" cy="215.95" r="11" fill="#e0a526" stroke="#fbfaf7" stroke-width="3"/><circle cx="494.18" cy="215.95" r="11" fill="#c43d4b" stroke="#fbfaf7" stroke-width="3"/></g><g><circle cx="178.87" cy="398.00" r="11" fill="#c43d4b" stroke="#fbfaf7" stroke-width="3"/></g><g id="rotating-diamond"><animateTransform attributeName="transform" type="rotate" values="0.000 178.87 398.00;0.000 178.87 398.00;33.557 178.87 398.00;33.557 178.87 398.00;0.000 178.87 398.00;0.000 178.87 398.00" keyTimes="0;0.15;0.35;0.5;0.85;1" dur="9s" fill="freeze"/><g stroke="#2f3437" stroke-width="2.2" stroke-linecap="round"><line x1="178.87" y1="398.00" x2="354.04" y2="281.80"/><line x1="354.04" y1="281.80" x2="341.00" y2="72.00"/><line x1="341.00" y1="72.00" x2="165.82" y2="188.20"/><line x1="165.82" y1="188.20" x2="178.87" y2="398.00"/><line x1="354.04" y1="281.80" x2="165.82" y2="188.20"/></g><g><circle cx="354.04" cy="281.80" r="11" fill="#2f6db3" stroke="#fbfaf7" stroke-width="3"/><circle cx="165.82" cy="188.20" r="11" fill="#e0a526" stroke="#fbfaf7" stroke-width="3"/><circle cx="341.00" cy="72.00" r="11" fill="#3f8f5f" stroke="#fbfaf7" stroke-width="3"/></g></g><line x1="494.18" y1="215.95" x2="341.00" y2="72.00" stroke="#2f6db3" stroke-width="2.2" stroke-dasharray="7 5"><animate attributeName="x2" values="341.00;341.00;494.18;494.18;341.00;341.00" keyTimes="0;0.15;0.35;0.5;0.85;1" dur="9s" fill="freeze"/><animate attributeName="y2" values="72.00;72.00;215.95;215.95;72.00;72.00" keyTimes="0;0.15;0.35;0.5;0.85;1" dur="9s" fill="freeze"/></line><g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#1d2733"><text x="164.48" y="413.30" text-anchor="middle" dominant-baseline="middle">P</text><text x="398.59" y="416.72" text-anchor="middle" dominant-baseline="middle">Q</text><text x="270.38" y="199.94" text-anchor="middle" dominant-baseline="middle">S</text><text x="514.74" y="211.71" text-anchor="middle" dominant-baseline="middle">R</text><text x="370.86" y="294.37" text-anchor="middle" dominant-baseline="middle">Q&#x27;</text><text x="146.55" y="179.86" text-anchor="middle" dominant-baseline="middle">S&#x27;</text><text x="343.95" y="51.21" text-anchor="middle" dominant-baseline="middle">R&#x27;</text></g><g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"><text x="24.00" y="430.00" font-size="13" fill="#5b6572" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">The second diamond turns about P by arccos(5/6) = 33.56 degrees.</text><text x="24.00" y="448.00" font-size="13" fill="#5b6572" font-weight="500" text-anchor="start" paint-order="stroke" stroke="#fbfaf7" stroke-width="3.5" stroke-linejoin="round">At the 5/6 position, R and R&#x27; are exactly one unit apart.</text></g></svg>
+    <figcaption>
+      The second diamond turns about P by the angle whose cosine is 5/6,
+      which is about 33.56 degrees. At that angle R and R&prime; are exactly
+      one unit apart. The dashed segment shows the changing distance.
+    </figcaption>
+  </figure>
+
+
+  
+  <h2 id="golomb">Another four-chromatic graph: Golomb</h2>
+  <p>
+    The Golomb graph (about 1960) is a second unit-distance graph that needs
+    four colors. It has ten points and eighteen unit edges. It gives the
+    same lower bound as the spindle without using the spindle's two-diamond
+    shape.
+  </p>
+  
+  <figure>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 560" width="100%" role="img"><title>Golomb graph with a proper four-coloring</title><desc>Ten points and eighteen unit edges. The graph needs four colors, so it gives the same lower bound for the plane as the Moser spindle.</desc><rect width="620" height="560" fill="#fbfaf7"/><g stroke="#2f3437" stroke-width="2.2" stroke-linecap="round"><line x1="351.00" y1="144.02" x2="407.26" y2="383.50"/><line x1="351.00" y1="144.02" x2="171.74" y2="312.48"/><line x1="351.00" y1="144.02" x2="556.00" y2="280.00"/><line x1="407.26" y1="383.50" x2="171.74" y2="312.48"/><line x1="407.26" y1="383.50" x2="187.00" y2="493.04"/><line x1="171.74" y1="312.48" x2="187.00" y2="66.96"/><line x1="556.00" y1="280.00" x2="433.00" y2="493.04"/><line x1="556.00" y1="280.00" x2="433.00" y2="66.96"/><line x1="556.00" y1="280.00" x2="310.00" y2="280.00"/><line x1="433.00" y1="493.04" x2="187.00" y2="493.04"/><line x1="433.00" y1="493.04" x2="310.00" y2="280.00"/><line x1="187.00" y1="493.04" x2="64.00" y2="280.00"/><line x1="187.00" y1="493.04" x2="310.00" y2="280.00"/><line x1="64.00" y1="280.00" x2="187.00" y2="66.96"/><line x1="64.00" y1="280.00" x2="310.00" y2="280.00"/><line x1="187.00" y1="66.96" x2="433.00" y2="66.96"/><line x1="187.00" y1="66.96" x2="310.00" y2="280.00"/><line x1="433.00" y1="66.96" x2="310.00" y2="280.00"/></g><g><circle cx="351.00" cy="144.02" r="11" fill="#c43d4b" stroke="#fbfaf7" stroke-width="3"/><circle cx="407.26" cy="383.50" r="11" fill="#e0a526" stroke="#fbfaf7" stroke-width="3"/><circle cx="171.74" cy="312.48" r="11" fill="#3f8f5f" stroke="#fbfaf7" stroke-width="3"/><circle cx="556.00" cy="280.00" r="11" fill="#2f6db3" stroke="#fbfaf7" stroke-width="3"/><circle cx="433.00" cy="493.04" r="11" fill="#e0a526" stroke="#fbfaf7" stroke-width="3"/><circle cx="187.00" cy="493.04" r="11" fill="#2f6db3" stroke="#fbfaf7" stroke-width="3"/><circle cx="64.00" cy="280.00" r="11" fill="#e0a526" stroke="#fbfaf7" stroke-width="3"/><circle cx="187.00" cy="66.96" r="11" fill="#2f6db3" stroke="#fbfaf7" stroke-width="3"/><circle cx="433.00" cy="66.96" r="11" fill="#e0a526" stroke="#fbfaf7" stroke-width="3"/><circle cx="310.00" cy="280.00" r="11" fill="#c43d4b" stroke="#fbfaf7" stroke-width="3"/></g><g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#1d2733"><text x="357.06" y="123.91" text-anchor="middle" dominant-baseline="middle">0</text><text x="421.64" y="398.80" text-anchor="middle" dominant-baseline="middle">1</text><text x="151.29" y="317.29" text-anchor="middle" dominant-baseline="middle">2</text><text x="577.00" y="280.00" text-anchor="middle" dominant-baseline="middle">3</text><text x="443.50" y="511.23" text-anchor="middle" dominant-baseline="middle">4</text><text x="176.50" y="511.23" text-anchor="middle" dominant-baseline="middle">5</text><text x="43.00" y="280.00" text-anchor="middle" dominant-baseline="middle">6</text><text x="176.50" y="48.77" text-anchor="middle" dominant-baseline="middle">7</text><text x="443.50" y="48.77" text-anchor="middle" dominant-baseline="middle">8</text><text x="310.00" y="259.00" text-anchor="middle" dominant-baseline="middle">9</text></g><g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"><text x="310.00" y="542" text-anchor="middle" font-size="13" fill="#5b6572">Golomb graph: 10 vertices, 18 unit edges, four colors are needed.</text></g></svg>
+    <figcaption>
+      A proper four-coloring of the Golomb graph. Its eighteen edges are
+      exactly the unit-distance pairs among its ten points.
+    </figcaption>
+  </figure>
+
+  <dl class="facts">
+    <div class="fact"><dt>Vertices</dt><dd>10</dd></div>
+    <div class="fact"><dt>Unit edges</dt><dd>18</dd></div>
+    <div class="fact"><dt>Unit pairs</dt><dd>18</dd></div>
+    <div class="fact"><dt>Chromatic number</dt><dd>4</dd></div>
+  </dl>
+
+
+  
+  <h2 id="five-colors">Lower bound: five colors</h2>
+  <p>
+    In 2018 Aubrey de Grey found the first unit-distance graph that needs
+    five colors. The graph on this page is a 509-vertex graph from
+    J. Parts's 2020 construction, reduced to 2259 edges by Mohammed Amer.
+    Every edge has length exactly 1.
+  </p>
+  <p>
+    The graph has no proper 4-coloring. The page encodes that question as a
+    Boolean formula with 2,036 variables and
+    9,548 clauses, checks the formula clause by clause against
+    the edge list (plus three symmetry pins on a triangle, with distinct
+    colors), and runs two independent solvers. Both return UNSAT. A
+    5-coloring exists and is checked on every edge. So the plane needs at
+    least five colors.
+  </p>
+  <dl class="facts">
+    <div class="fact"><dt>Vertices</dt><dd>509</dd></div>
+    <div class="fact"><dt>Unit edges</dt><dd>2,259</dd></div>
+    <div class="fact"><dt>4-colorings</dt><dd>none</dd></div>
+    <div class="fact"><dt>Colors needed</dt><dd>5</dd></div>
+  </dl>
+  <p class="small">
+    All 2259 edges were checked exactly, with no floating point and no symbolic fallback. The two solvers are CaDiCaL and Glucose. The CNF is
+    <code>data/five_chromatic/FINAL2.cnf</code>. Its three symmetry pins
+    put three distinct colors on a triangle. If a 4-coloring existed,
+    permuting its colors would satisfy the pins, so the pinned formula
+    would be satisfiable. The pinned formula is UNSAT, so no 4-coloring
+    exists. The distinct colors are essential to this argument.
+  </p>
+  <p class="small">
+    This is a unit-distance graph in the permissive sense: every edge has
+    length 1, but some pairs that are not edges may also be one unit apart.
+    That does not weaken the bound, because every edge still needs two
+    colors.
+  </p>
+  <p class="small">
+    Source: <a href="https://github.com/md-amer/hadwiger-nelson-e5">md-amer/hadwiger-nelson-e5</a>
+    (MIT). Coordinates: J. Parts, <em>Geombinatorics</em> 29(4), 2020.
+    See <code>data/five_chromatic/PROVENANCE.md</code>.
+  </p>
+
+
+  <h2 id="upper-bound">Upper bound: seven colors</h2>
+  <p>
+    Tile the plane with regular hexagons and give the cells a repeating
+    pattern of seven colors. Every cell has diameter smaller than 1, so two
+    points inside one cell are never at distance 1. Cells of the same color
+    are far enough apart that even their closest points are more than one
+    unit apart.
+  </p>
+
+  <figure>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" width="100%" role="img"><title>Seven-coloring of the plane with small hexagons</title><rect width="760" height="440" fill="#fbfaf7"/><g><polygon points="95.94,94.59 79.23,84.94 62.53,94.59 62.53,113.88 79.23,123.53 95.94,113.88" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="112.65,65.65 95.94,56.00 79.23,65.65 79.23,84.94 95.94,94.59 112.65,84.94" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="95.94,152.47 79.23,142.82 62.53,152.47 62.53,171.76 79.23,181.41 95.94,171.76" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="112.65,123.53 95.94,113.88 79.23,123.53 79.23,142.82 95.94,152.47 112.65,142.82" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="129.36,94.59 112.65,84.94 95.94,94.59 95.94,113.88 112.65,123.53 129.36,113.88" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="146.07,65.65 129.36,56.00 112.65,65.65 112.65,84.94 129.36,94.59 146.07,84.94" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="95.94,210.35 79.23,200.71 62.53,210.35 62.53,229.65 79.23,239.29 95.94,229.65" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="112.65,181.41 95.94,171.76 79.23,181.41 79.23,200.71 95.94,210.35 112.65,200.71" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="129.36,152.47 112.65,142.82 95.94,152.47 95.94,171.76 112.65,181.41 129.36,171.76" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="146.07,123.53 129.36,113.88 112.65,123.53 112.65,142.82 129.36,152.47 146.07,142.82" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="162.78,94.59 146.07,84.94 129.36,94.59 129.36,113.88 146.07,123.53 162.78,113.88" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="179.49,65.65 162.78,56.00 146.07,65.65 146.07,84.94 162.78,94.59 179.49,84.94" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="95.94,268.24 79.23,258.59 62.53,268.24 62.53,287.53 79.23,297.18 95.94,287.53" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="112.65,239.29 95.94,229.65 79.23,239.29 79.23,258.59 95.94,268.24 112.65,258.59" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="129.36,210.35 112.65,200.71 95.94,210.35 95.94,229.65 112.65,239.29 129.36,229.65" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="146.07,181.41 129.36,171.76 112.65,181.41 112.65,200.71 129.36,210.35 146.07,200.71" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="162.78,152.47 146.07,142.82 129.36,152.47 129.36,171.76 146.07,181.41 162.78,171.76" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="179.49,123.53 162.78,113.88 146.07,123.53 146.07,142.82 162.78,152.47 179.49,142.82" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="196.20,94.59 179.49,84.94 162.78,94.59 162.78,113.88 179.49,123.53 196.20,113.88" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="212.91,65.65 196.20,56.00 179.49,65.65 179.49,84.94 196.20,94.59 212.91,84.94" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="95.94,326.12 79.23,316.47 62.53,326.12 62.53,345.41 79.23,355.06 95.94,345.41" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="112.65,297.18 95.94,287.53 79.23,297.18 79.23,316.47 95.94,326.12 112.65,316.47" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="129.36,268.24 112.65,258.59 95.94,268.24 95.94,287.53 112.65,297.18 129.36,287.53" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="146.07,239.29 129.36,229.65 112.65,239.29 112.65,258.59 129.36,268.24 146.07,258.59" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="162.78,210.35 146.07,200.71 129.36,210.35 129.36,229.65 146.07,239.29 162.78,229.65" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="179.49,181.41 162.78,171.76 146.07,181.41 146.07,200.71 162.78,210.35 179.49,200.71" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="196.20,152.47 179.49,142.82 162.78,152.47 162.78,171.76 179.49,181.41 196.20,171.76" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="212.91,123.53 196.20,113.88 179.49,123.53 179.49,142.82 196.20,152.47 212.91,142.82" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="229.62,94.59 212.91,84.94 196.20,94.59 196.20,113.88 212.91,123.53 229.62,113.88" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="246.33,65.65 229.62,56.00 212.91,65.65 212.91,84.94 229.62,94.59 246.33,84.94" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="112.65,355.06 95.94,345.41 79.23,355.06 79.23,374.35 95.94,384.00 112.65,374.35" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="129.36,326.12 112.65,316.47 95.94,326.12 95.94,345.41 112.65,355.06 129.36,345.41" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="146.07,297.18 129.36,287.53 112.65,297.18 112.65,316.47 129.36,326.12 146.07,316.47" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="162.78,268.24 146.07,258.59 129.36,268.24 129.36,287.53 146.07,297.18 162.78,287.53" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="179.49,239.29 162.78,229.65 146.07,239.29 146.07,258.59 162.78,268.24 179.49,258.59" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="196.20,210.35 179.49,200.71 162.78,210.35 162.78,229.65 179.49,239.29 196.20,229.65" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="212.91,181.41 196.20,171.76 179.49,181.41 179.49,200.71 196.20,210.35 212.91,200.71" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="229.62,152.47 212.91,142.82 196.20,152.47 196.20,171.76 212.91,181.41 229.62,171.76" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="246.33,123.53 229.62,113.88 212.91,123.53 212.91,142.82 229.62,152.47 246.33,142.82" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="263.04,94.59 246.33,84.94 229.62,94.59 229.62,113.88 246.33,123.53 263.04,113.88" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="279.74,65.65 263.04,56.00 246.33,65.65 246.33,84.94 263.04,94.59 279.74,84.94" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="146.07,355.06 129.36,345.41 112.65,355.06 112.65,374.35 129.36,384.00 146.07,374.35" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="162.78,326.12 146.07,316.47 129.36,326.12 129.36,345.41 146.07,355.06 162.78,345.41" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="179.49,297.18 162.78,287.53 146.07,297.18 146.07,316.47 162.78,326.12 179.49,316.47" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="196.20,268.24 179.49,258.59 162.78,268.24 162.78,287.53 179.49,297.18 196.20,287.53" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="212.91,239.29 196.20,229.65 179.49,239.29 179.49,258.59 196.20,268.24 212.91,258.59" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="229.62,210.35 212.91,200.71 196.20,210.35 196.20,229.65 212.91,239.29 229.62,229.65" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="246.33,181.41 229.62,171.76 212.91,181.41 212.91,200.71 229.62,210.35 246.33,200.71" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="263.04,152.47 246.33,142.82 229.62,152.47 229.62,171.76 246.33,181.41 263.04,171.76" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="279.74,123.53 263.04,113.88 246.33,123.53 246.33,142.82 263.04,152.47 279.74,142.82" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="296.45,94.59 279.74,84.94 263.04,94.59 263.04,113.88 279.74,123.53 296.45,113.88" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="313.16,65.65 296.45,56.00 279.74,65.65 279.74,84.94 296.45,94.59 313.16,84.94" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="179.49,355.06 162.78,345.41 146.07,355.06 146.07,374.35 162.78,384.00 179.49,374.35" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="196.20,326.12 179.49,316.47 162.78,326.12 162.78,345.41 179.49,355.06 196.20,345.41" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="212.91,297.18 196.20,287.53 179.49,297.18 179.49,316.47 196.20,326.12 212.91,316.47" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="229.62,268.24 212.91,258.59 196.20,268.24 196.20,287.53 212.91,297.18 229.62,287.53" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="246.33,239.29 229.62,229.65 212.91,239.29 212.91,258.59 229.62,268.24 246.33,258.59" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="263.04,210.35 246.33,200.71 229.62,210.35 229.62,229.65 246.33,239.29 263.04,229.65" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="279.74,181.41 263.04,171.76 246.33,181.41 246.33,200.71 263.04,210.35 279.74,200.71" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="296.45,152.47 279.74,142.82 263.04,152.47 263.04,171.76 279.74,181.41 296.45,171.76" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="313.16,123.53 296.45,113.88 279.74,123.53 279.74,142.82 296.45,152.47 313.16,142.82" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="329.87,94.59 313.16,84.94 296.45,94.59 296.45,113.88 313.16,123.53 329.87,113.88" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="346.58,65.65 329.87,56.00 313.16,65.65 313.16,84.94 329.87,94.59 346.58,84.94" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="212.91,355.06 196.20,345.41 179.49,355.06 179.49,374.35 196.20,384.00 212.91,374.35" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="229.62,326.12 212.91,316.47 196.20,326.12 196.20,345.41 212.91,355.06 229.62,345.41" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="246.33,297.18 229.62,287.53 212.91,297.18 212.91,316.47 229.62,326.12 246.33,316.47" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="263.04,268.24 246.33,258.59 229.62,268.24 229.62,287.53 246.33,297.18 263.04,287.53" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="279.74,239.29 263.04,229.65 246.33,239.29 246.33,258.59 263.04,268.24 279.74,258.59" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="296.45,210.35 279.74,200.71 263.04,210.35 263.04,229.65 279.74,239.29 296.45,229.65" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="313.16,181.41 296.45,171.76 279.74,181.41 279.74,200.71 296.45,210.35 313.16,200.71" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="329.87,152.47 313.16,142.82 296.45,152.47 296.45,171.76 313.16,181.41 329.87,171.76" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="346.58,123.53 329.87,113.88 313.16,123.53 313.16,142.82 329.87,152.47 346.58,142.82" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="363.29,94.59 346.58,84.94 329.87,94.59 329.87,113.88 346.58,123.53 363.29,113.88" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="380.00,65.65 363.29,56.00 346.58,65.65 346.58,84.94 363.29,94.59 380.00,84.94" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="246.33,355.06 229.62,345.41 212.91,355.06 212.91,374.35 229.62,384.00 246.33,374.35" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="263.04,326.12 246.33,316.47 229.62,326.12 229.62,345.41 246.33,355.06 263.04,345.41" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="279.74,297.18 263.04,287.53 246.33,297.18 246.33,316.47 263.04,326.12 279.74,316.47" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="296.45,268.24 279.74,258.59 263.04,268.24 263.04,287.53 279.74,297.18 296.45,287.53" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="313.16,239.29 296.45,229.65 279.74,239.29 279.74,258.59 296.45,268.24 313.16,258.59" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="329.87,210.35 313.16,200.71 296.45,210.35 296.45,229.65 313.16,239.29 329.87,229.65" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="346.58,181.41 329.87,171.76 313.16,181.41 313.16,200.71 329.87,210.35 346.58,200.71" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="363.29,152.47 346.58,142.82 329.87,152.47 329.87,171.76 346.58,181.41 363.29,171.76" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="380.00,123.53 363.29,113.88 346.58,123.53 346.58,142.82 363.29,152.47 380.00,142.82" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="396.71,94.59 380.00,84.94 363.29,94.59 363.29,113.88 380.00,123.53 396.71,113.88" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="413.42,65.65 396.71,56.00 380.00,65.65 380.00,84.94 396.71,94.59 413.42,84.94" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="279.74,355.06 263.04,345.41 246.33,355.06 246.33,374.35 263.04,384.00 279.74,374.35" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="296.45,326.12 279.74,316.47 263.04,326.12 263.04,345.41 279.74,355.06 296.45,345.41" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="313.16,297.18 296.45,287.53 279.74,297.18 279.74,316.47 296.45,326.12 313.16,316.47" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="329.87,268.24 313.16,258.59 296.45,268.24 296.45,287.53 313.16,297.18 329.87,287.53" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="346.58,239.29 329.87,229.65 313.16,239.29 313.16,258.59 329.87,268.24 346.58,258.59" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="363.29,210.35 346.58,200.71 329.87,210.35 329.87,229.65 346.58,239.29 363.29,229.65" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="380.00,181.41 363.29,171.76 346.58,181.41 346.58,200.71 363.29,210.35 380.00,200.71" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="396.71,152.47 380.00,142.82 363.29,152.47 363.29,171.76 380.00,181.41 396.71,171.76" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="413.42,123.53 396.71,113.88 380.00,123.53 380.00,142.82 396.71,152.47 413.42,142.82" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="430.13,94.59 413.42,84.94 396.71,94.59 396.71,113.88 413.42,123.53 430.13,113.88" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="446.84,65.65 430.13,56.00 413.42,65.65 413.42,84.94 430.13,94.59 446.84,84.94" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="313.16,355.06 296.45,345.41 279.74,355.06 279.74,374.35 296.45,384.00 313.16,374.35" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="329.87,326.12 313.16,316.47 296.45,326.12 296.45,345.41 313.16,355.06 329.87,345.41" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="346.58,297.18 329.87,287.53 313.16,297.18 313.16,316.47 329.87,326.12 346.58,316.47" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="363.29,268.24 346.58,258.59 329.87,268.24 329.87,287.53 346.58,297.18 363.29,287.53" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="380.00,239.29 363.29,229.65 346.58,239.29 346.58,258.59 363.29,268.24 380.00,258.59" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="396.71,210.35 380.00,200.71 363.29,210.35 363.29,229.65 380.00,239.29 396.71,229.65" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="413.42,181.41 396.71,171.76 380.00,181.41 380.00,200.71 396.71,210.35 413.42,200.71" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="430.13,152.47 413.42,142.82 396.71,152.47 396.71,171.76 413.42,181.41 430.13,171.76" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="446.84,123.53 430.13,113.88 413.42,123.53 413.42,142.82 430.13,152.47 446.84,142.82" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="463.55,94.59 446.84,84.94 430.13,94.59 430.13,113.88 446.84,123.53 463.55,113.88" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="480.26,65.65 463.55,56.00 446.84,65.65 446.84,84.94 463.55,94.59 480.26,84.94" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="346.58,355.06 329.87,345.41 313.16,355.06 313.16,374.35 329.87,384.00 346.58,374.35" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="363.29,326.12 346.58,316.47 329.87,326.12 329.87,345.41 346.58,355.06 363.29,345.41" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="380.00,297.18 363.29,287.53 346.58,297.18 346.58,316.47 363.29,326.12 380.00,316.47" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="396.71,268.24 380.00,258.59 363.29,268.24 363.29,287.53 380.00,297.18 396.71,287.53" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="413.42,239.29 396.71,229.65 380.00,239.29 380.00,258.59 396.71,268.24 413.42,258.59" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="430.13,210.35 413.42,200.71 396.71,210.35 396.71,229.65 413.42,239.29 430.13,229.65" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="446.84,181.41 430.13,171.76 413.42,181.41 413.42,200.71 430.13,210.35 446.84,200.71" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="463.55,152.47 446.84,142.82 430.13,152.47 430.13,171.76 446.84,181.41 463.55,171.76" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="480.26,123.53 463.55,113.88 446.84,123.53 446.84,142.82 463.55,152.47 480.26,142.82" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="496.96,94.59 480.26,84.94 463.55,94.59 463.55,113.88 480.26,123.53 496.96,113.88" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="513.67,65.65 496.96,56.00 480.26,65.65 480.26,84.94 496.96,94.59 513.67,84.94" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="380.00,355.06 363.29,345.41 346.58,355.06 346.58,374.35 363.29,384.00 380.00,374.35" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="396.71,326.12 380.00,316.47 363.29,326.12 363.29,345.41 380.00,355.06 396.71,345.41" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="413.42,297.18 396.71,287.53 380.00,297.18 380.00,316.47 396.71,326.12 413.42,316.47" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="430.13,268.24 413.42,258.59 396.71,268.24 396.71,287.53 413.42,297.18 430.13,287.53" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="446.84,239.29 430.13,229.65 413.42,239.29 413.42,258.59 430.13,268.24 446.84,258.59" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="463.55,210.35 446.84,200.71 430.13,210.35 430.13,229.65 446.84,239.29 463.55,229.65" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="480.26,181.41 463.55,171.76 446.84,181.41 446.84,200.71 463.55,210.35 480.26,200.71" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="496.96,152.47 480.26,142.82 463.55,152.47 463.55,171.76 480.26,181.41 496.96,171.76" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="513.67,123.53 496.96,113.88 480.26,123.53 480.26,142.82 496.96,152.47 513.67,142.82" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="530.38,94.59 513.67,84.94 496.96,94.59 496.96,113.88 513.67,123.53 530.38,113.88" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="547.09,65.65 530.38,56.00 513.67,65.65 513.67,84.94 530.38,94.59 547.09,84.94" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="413.42,355.06 396.71,345.41 380.00,355.06 380.00,374.35 396.71,384.00 413.42,374.35" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="430.13,326.12 413.42,316.47 396.71,326.12 396.71,345.41 413.42,355.06 430.13,345.41" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="446.84,297.18 430.13,287.53 413.42,297.18 413.42,316.47 430.13,326.12 446.84,316.47" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="463.55,268.24 446.84,258.59 430.13,268.24 430.13,287.53 446.84,297.18 463.55,287.53" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="480.26,239.29 463.55,229.65 446.84,239.29 446.84,258.59 463.55,268.24 480.26,258.59" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="496.96,210.35 480.26,200.71 463.55,210.35 463.55,229.65 480.26,239.29 496.96,229.65" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="513.67,181.41 496.96,171.76 480.26,181.41 480.26,200.71 496.96,210.35 513.67,200.71" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="530.38,152.47 513.67,142.82 496.96,152.47 496.96,171.76 513.67,181.41 530.38,171.76" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="547.09,123.53 530.38,113.88 513.67,123.53 513.67,142.82 530.38,152.47 547.09,142.82" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="563.80,94.59 547.09,84.94 530.38,94.59 530.38,113.88 547.09,123.53 563.80,113.88" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="580.51,65.65 563.80,56.00 547.09,65.65 547.09,84.94 563.80,94.59 580.51,84.94" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="446.84,355.06 430.13,345.41 413.42,355.06 413.42,374.35 430.13,384.00 446.84,374.35" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="463.55,326.12 446.84,316.47 430.13,326.12 430.13,345.41 446.84,355.06 463.55,345.41" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="480.26,297.18 463.55,287.53 446.84,297.18 446.84,316.47 463.55,326.12 480.26,316.47" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="496.96,268.24 480.26,258.59 463.55,268.24 463.55,287.53 480.26,297.18 496.96,287.53" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="513.67,239.29 496.96,229.65 480.26,239.29 480.26,258.59 496.96,268.24 513.67,258.59" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="530.38,210.35 513.67,200.71 496.96,210.35 496.96,229.65 513.67,239.29 530.38,229.65" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="547.09,181.41 530.38,171.76 513.67,181.41 513.67,200.71 530.38,210.35 547.09,200.71" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="563.80,152.47 547.09,142.82 530.38,152.47 530.38,171.76 547.09,181.41 563.80,171.76" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="580.51,123.53 563.80,113.88 547.09,123.53 547.09,142.82 563.80,152.47 580.51,142.82" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="597.22,94.59 580.51,84.94 563.80,94.59 563.80,113.88 580.51,123.53 597.22,113.88" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="613.93,65.65 597.22,56.00 580.51,65.65 580.51,84.94 597.22,94.59 613.93,84.94" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="480.26,355.06 463.55,345.41 446.84,355.06 446.84,374.35 463.55,384.00 480.26,374.35" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="496.96,326.12 480.26,316.47 463.55,326.12 463.55,345.41 480.26,355.06 496.96,345.41" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="513.67,297.18 496.96,287.53 480.26,297.18 480.26,316.47 496.96,326.12 513.67,316.47" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="530.38,268.24 513.67,258.59 496.96,268.24 496.96,287.53 513.67,297.18 530.38,287.53" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="547.09,239.29 530.38,229.65 513.67,239.29 513.67,258.59 530.38,268.24 547.09,258.59" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="563.80,210.35 547.09,200.71 530.38,210.35 530.38,229.65 547.09,239.29 563.80,229.65" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="580.51,181.41 563.80,171.76 547.09,181.41 547.09,200.71 563.80,210.35 580.51,200.71" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="597.22,152.47 580.51,142.82 563.80,152.47 563.80,171.76 580.51,181.41 597.22,171.76" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="613.93,123.53 597.22,113.88 580.51,123.53 580.51,142.82 597.22,152.47 613.93,142.82" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="630.64,94.59 613.93,84.94 597.22,94.59 597.22,113.88 613.93,123.53 630.64,113.88" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="647.35,65.65 630.64,56.00 613.93,65.65 613.93,84.94 630.64,94.59 647.35,84.94" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="513.67,355.06 496.96,345.41 480.26,355.06 480.26,374.35 496.96,384.00 513.67,374.35" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="530.38,326.12 513.67,316.47 496.96,326.12 496.96,345.41 513.67,355.06 530.38,345.41" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="547.09,297.18 530.38,287.53 513.67,297.18 513.67,316.47 530.38,326.12 547.09,316.47" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="563.80,268.24 547.09,258.59 530.38,268.24 530.38,287.53 547.09,297.18 563.80,287.53" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="580.51,239.29 563.80,229.65 547.09,239.29 547.09,258.59 563.80,268.24 580.51,258.59" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="597.22,210.35 580.51,200.71 563.80,210.35 563.80,229.65 580.51,239.29 597.22,229.65" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="613.93,181.41 597.22,171.76 580.51,181.41 580.51,200.71 597.22,210.35 613.93,200.71" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="630.64,152.47 613.93,142.82 597.22,152.47 597.22,171.76 613.93,181.41 630.64,171.76" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="647.35,123.53 630.64,113.88 613.93,123.53 613.93,142.82 630.64,152.47 647.35,142.82" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="664.06,94.59 647.35,84.94 630.64,94.59 630.64,113.88 647.35,123.53 664.06,113.88" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="680.77,65.65 664.06,56.00 647.35,65.65 647.35,84.94 664.06,94.59 680.77,84.94" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="547.09,355.06 530.38,345.41 513.67,355.06 513.67,374.35 530.38,384.00 547.09,374.35" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="563.80,326.12 547.09,316.47 530.38,326.12 530.38,345.41 547.09,355.06 563.80,345.41" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="580.51,297.18 563.80,287.53 547.09,297.18 547.09,316.47 563.80,326.12 580.51,316.47" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="597.22,268.24 580.51,258.59 563.80,268.24 563.80,287.53 580.51,297.18 597.22,287.53" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="613.93,239.29 597.22,229.65 580.51,239.29 580.51,258.59 597.22,268.24 613.93,258.59" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="630.64,210.35 613.93,200.71 597.22,210.35 597.22,229.65 613.93,239.29 630.64,229.65" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="647.35,181.41 630.64,171.76 613.93,181.41 613.93,200.71 630.64,210.35 647.35,200.71" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="664.06,152.47 647.35,142.82 630.64,152.47 630.64,171.76 647.35,181.41 664.06,171.76" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="680.77,123.53 664.06,113.88 647.35,123.53 647.35,142.82 664.06,152.47 680.77,142.82" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="697.47,94.59 680.77,84.94 664.06,94.59 664.06,113.88 680.77,123.53 697.47,113.88" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="580.51,355.06 563.80,345.41 547.09,355.06 547.09,374.35 563.80,384.00 580.51,374.35" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="597.22,326.12 580.51,316.47 563.80,326.12 563.80,345.41 580.51,355.06 597.22,345.41" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="613.93,297.18 597.22,287.53 580.51,297.18 580.51,316.47 597.22,326.12 613.93,316.47" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="630.64,268.24 613.93,258.59 597.22,268.24 597.22,287.53 613.93,297.18 630.64,287.53" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="647.35,239.29 630.64,229.65 613.93,239.29 613.93,258.59 630.64,268.24 647.35,258.59" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="664.06,210.35 647.35,200.71 630.64,210.35 630.64,229.65 647.35,239.29 664.06,229.65" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="680.77,181.41 664.06,171.76 647.35,181.41 647.35,200.71 664.06,210.35 680.77,200.71" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="697.47,152.47 680.77,142.82 664.06,152.47 664.06,171.76 680.77,181.41 697.47,171.76" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="613.93,355.06 597.22,345.41 580.51,355.06 580.51,374.35 597.22,384.00 613.93,374.35" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="630.64,326.12 613.93,316.47 597.22,326.12 597.22,345.41 613.93,355.06 630.64,345.41" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="647.35,297.18 630.64,287.53 613.93,297.18 613.93,316.47 630.64,326.12 647.35,316.47" fill="#d1495b" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="664.06,268.24 647.35,258.59 630.64,268.24 630.64,287.53 647.35,297.18 664.06,287.53" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="680.77,239.29 664.06,229.65 647.35,239.29 647.35,258.59 664.06,268.24 680.77,258.59" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="697.47,210.35 680.77,200.71 664.06,210.35 664.06,229.65 680.77,239.29 697.47,229.65" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="647.35,355.06 630.64,345.41 613.93,355.06 613.93,374.35 630.64,384.00 647.35,374.35" fill="#e9c46a" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="664.06,326.12 647.35,316.47 630.64,326.12 630.64,345.41 647.35,355.06 664.06,345.41" fill="#806d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="680.77,297.18 664.06,287.53 647.35,297.18 647.35,316.47 664.06,326.12 680.77,316.47" fill="#f4a261" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="697.47,268.24 680.77,258.59 664.06,268.24 664.06,287.53 680.77,297.18 697.47,287.53" fill="#457b9d" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="680.77,355.06 664.06,345.41 647.35,355.06 647.35,374.35 664.06,384.00 680.77,374.35" fill="#2a9d8f" stroke="#fbfaf7" stroke-width="1.5"/><polygon points="697.47,326.12 680.77,316.47 664.06,326.12 664.06,345.41 680.77,355.06 697.47,345.41" fill="#b56576" stroke="#fbfaf7" stroke-width="1.5"/></g><g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"><g stroke="#1d2733" stroke-width="2" stroke-linecap="round"><line x1="56.00" y1="422" x2="97.77" y2="422"/><line x1="56.00" y1="417" x2="56.00" y2="427"/><line x1="97.77" y1="417" x2="97.77" y2="427"/></g><text x="76.89" y="412" text-anchor="middle" font-size="12" fill="#5b6572">1 unit</text></g></svg>
+    <figcaption>
+      The seven-color pattern. Adjacent cells always differ. Each hexagon is
+      smaller than the unit distance, as the scale bar shows.
+    </figcaption>
+    <div class="legend"><span class="swatch"><i style="background:#d1495b"></i>1</span><span class="swatch"><i style="background:#f4a261"></i>2</span><span class="swatch"><i style="background:#e9c46a"></i>3</span><span class="swatch"><i style="background:#2a9d8f"></i>4</span><span class="swatch"><i style="background:#457b9d"></i>5</span><span class="swatch"><i style="background:#806d8f"></i>6</span><span class="swatch"><i style="background:#b56576"></i>7</span></div>
+  </figure>
+
+  <dl class="facts">
+    <div class="fact"><dt>Cell spacing</dt><dd>0.80</dd></div>
+    <div class="fact"><dt>Cell diameter</dt><dd>0.9238</dd></div>
+    <div class="fact"><dt>Same-color gap</dt><dd>1.1928</dd></div>
+    <div class="fact"><dt>Nearest same-color centers</dt><dd>2.1166</dd></div>
+  </dl>
+
+  <div class="eq">
+    2D/&radic;3 = 0.9238 &lt; 1<br>
+    &radic;7&middot;D &minus; 2D/&radic;3 = 1.1928 &gt; 1
+  </div>
+
+  <p>
+    The first inequality keeps each cell below the unit distance. The second
+    keeps two same-colored cells more than one unit apart. The demo also
+    tests 20,000 random segments of length 1; every one had
+    different colors at its ends.
+  </p>
+
+  
+<h2 id="rational">A smaller world: the rational plane</h2>
+<p>
+  The real plane has uncountably many points. What if we keep only the
+  points whose two coordinates are rational numbers? This is the rational
+  plane, Q<sup>2</sup>. It still has infinitely many points and infinitely
+  many unit distances, but its chromatic number is known exactly: it is 2.
+</p>
+<p>
+  D. R. Woodall proved in 1973 that two colors suffice for
+  Q<sup>2</sup>, and one color does not, because a unit segment has two
+  ends. His proof uses a parity argument on the numerators and
+  denominators of rational coordinates, or more precisely on the power of
+  2 that divides them. The argument rules out an odd cycle of rational
+  unit steps. The proof is short but not trivial, and this page does not
+  reproduce it in full.
+</p>
+<table style="width:100%; border-collapse:collapse; margin:22px 0 18px; font-size:16px;">
+  <caption style="text-align:left; font-size:14px; color:var(--muted, #5b6572); padding-bottom:8px;">
+    Known chromatic numbers of rational and real spaces
+  </caption>
+  <thead>
+    <tr style="text-align:left; border-bottom:2px solid var(--line, #ddd5c7);">
+      <th style="padding:8px 10px 8px 0;">Space</th>
+      <th style="padding:8px 10px;">Colors</th>
+      <th style="padding:8px 0 8px 10px;">Source</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="border-bottom:1px solid var(--line, #ddd5c7);">
+      <td style="padding:8px 10px 8px 0;">Q<sup>2</sup></td>
+      <td style="padding:8px 10px; font-weight:700;">2</td>
+      <td style="padding:8px 0 8px 10px;">Woodall (1973)</td>
+    </tr>
+    <tr style="border-bottom:1px solid var(--line, #ddd5c7);">
+      <td style="padding:8px 10px 8px 0;">Q<sup>3</sup></td>
+      <td style="padding:8px 10px; font-weight:700;">2</td>
+      <td style="padding:8px 0 8px 10px;">Benda and Perles</td>
+    </tr>
+    <tr style="border-bottom:1px solid var(--line, #ddd5c7);">
+      <td style="padding:8px 10px 8px 0;">Q<sup>4</sup></td>
+      <td style="padding:8px 10px; font-weight:700;">4</td>
+      <td style="padding:8px 0 8px 10px;">Benda and Perles</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 10px 8px 0;">R<sup>2</sup></td>
+      <td style="padding:8px 10px; font-weight:700;">5, 6 or 7</td>
+      <td style="padding:8px 0 8px 10px;">Nelson, Isbell; de Grey (2018)</td>
+    </tr>
+  </tbody>
+</table>
+<p>
+  The contrast is the point. The unit-distance rule is the same in
+  Q<sup>2</sup> and R<sup>2</sup>, but the answers are very different.
+  The hard part of the Hadwiger&ndash;Nelson problem is the continuum: the
+  real plane has points that no rational coloring can separate.
+</p>
+<p>
+  A graph that needs five colors cannot live in Q<sup>2</sup>, because
+  Q<sup>2</sup> needs only two colors. Every known five-chromatic example
+  uses irrational coordinates. The Moser spindle on this page already
+  leaves the rational plane: its coordinates lie in
+  Q(&radic;3, &radic;11). That field is a natural middle world between
+  Q<sup>2</sup> and R<sup>2</sup>, and the essay checks the spindle there
+  with exact arithmetic.
+</p>
+<p>
+  <em>The values in the table are cited theorems, not computer checks made
+  by this page. The computational part of the essay covers the spindle and
+  the seven-color tiling.</em>
+</p>
+
+
+  
+  <h2 id="check">Check it without this code</h2>
+  <div class="callout">
+    <h3>Try to 3-color the spindle</h3>
+    <p>
+      The interactive page gives you three colors and seven points. Click a
+      point to color it. The page shows the conflict that every attempt must
+      reach.
+    </p>
+    <p><a class="button" href="spindle_puzzle.html">Open the 3-coloring puzzle</a></p>
+  </div>
+
+  <h3>Exact certificate</h3>
+  <p>
+    <a href="certificate.json"><code>certificate.json</code></a> holds the
+    seven points as integer coefficients in the basis
+    1, &radic;3, &radic;11, &radic;33, the eleven edges, a four-coloring and
+    the tips. The checker
+    <a href="verify_certificate.py">verify_certificate.py</a> uses only the
+    Python standard library and does not import the project. It re-checks
+    every unit length, the full unit-pair set, the four-coloring and the
+    absence of a three-coloring. The format is described in
+    <a href="CERTIFICATE.md">CERTIFICATE.md</a>.
+  </p>
+  <pre><code>python3 verify_certificate.py certificate.json</code></pre>
+
+  <h3>Lean proof</h3>
+  <p>
+    <a href="lean/Hadwiger.lean">Hadwiger.lean</a> states and checks the
+    combinatorial core in Lean 4: the seven-vertex spindle graph has no
+    proper 3-coloring. The Lean proof does not check the coordinates; the
+    Python certificate does that.
+  </p>
+  <pre><code>cd lean &amp;&amp; ./check.sh</code></pre>
+
+
+  <h2 id="standing">Where the problem stands</h2>
+  <p>In 2018 Aubrey de Grey built a unit-distance graph that needs five colors. This page verifies one such graph with exact coordinates and two SAT solvers; the 2018 result raised the lower bound from 4 to 5. Seven colors are still enough, and nobody has proved that five or six suffice. The answer is one of 5, 6 or 7, and the exact value is open.</p>
+
+  
+  <h2 id="method">How this page was made</h2>
+  <p>
+    All calculations are in <code>essay/</code>. The spindle's
+    coordinates lie in Q(&radic;3, &radic;11); <code>hn/field.py</code>
+    implements that field with exact rational arithmetic, so every edge
+    length is checked by equality, not by a tolerance. The chromatic number
+    comes from an exhaustive coloring search.
+  </p>
+  <p>
+    The 509-vertex graph uses a larger exact field. A separate module parses
+    its Mathematica coordinates, checks all 2259 edges, validates the
+    Boolean formula against the edge list, and runs two SAT solvers. The
+    5-coloring is checked edge by edge. The Golomb graph also uses exact
+    coordinates in Q(&radic;3, &radic;11).
+  </p>
+  <p>
+    For the hexagons, the two inequalities are proved with integer
+    arithmetic for D = 4/5: <code>64 &lt; 75</code> gives the cell diameter,
+    and after squaring positive quantities the gap reduces to
+    <code>197&sup2; &gt; 3&middot;80&sup2;</code>. The nearest-cell lookup,
+    the random sampling and the drawings use floating point. The proof does
+    not depend on them.
+  </p>
+  <p>
+    The rational-plane section states cited theorems. It is not a computer
+    check made by this page. The interactive puzzle is an illustration, not
+    a proof.
+  </p>
+  <p>
+    The base checks need only the Python standard library. The full run
+    needs <code>pytest</code>, <code>python-sat</code> and
+    <code>sympy</code>. The Lean proof is optional. Rebuild and check with:
+  </p>
+  <ul>
+    <li><code>python3 demo.py</code></li>
+    <li><code>python3 -m pytest -q</code></li>
+    <li><code>python3 verify_certificate.py output/certificate.json</code></li>
+    <li><code>cd lean &amp;&amp; ./check.sh</code></li>
+  </ul>
+
+
+  <p class="note">
+    Generated by <code>demo.py</code>. Edge lengths are checked exactly, and
+    the hexagon bounds are checked with integer arithmetic. Drawing
+    positions, the nearest-cell lookup and the random color sampling use
+    floats.
+  </p>
+</main>
+</body>
+</html>
