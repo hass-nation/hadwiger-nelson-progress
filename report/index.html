@@ -469,7 +469,12 @@ a:hover { color: var(--accent); }
     absence of a three-coloring. The format is described in
     <a href="CERTIFICATE.md">CERTIFICATE.md</a>.
   </p>
-  <pre><code>python3 verify_certificate.py certificate.json</code></pre>
+  <p>
+    The path is optional. With no path, the checker uses the certificate
+    beside the script, so the command works on this page and in a source
+    checkout.
+  </p>
+  <pre><code>python3 verify_certificate.py</code></pre>
 
   <h3>Lean proof</h3>
   <p>
@@ -514,15 +519,19 @@ a:hover { color: var(--accent); }
     a proof.
   </p>
   <p>
-    The base checks need only the Python standard library. The full run
-    needs <code>pytest</code>, <code>python-sat</code> and
-    <code>sympy</code>. The Lean proof is optional. Rebuild and check with:
+    The certificate check needs only the Python standard library. The Lean
+    proof needs Lean 4. Run both on this page with:
+  </p>
+  <pre><code>python3 verify_certificate.py</code></pre>
+  <pre><code>cd lean &amp;&amp; ./check.sh</code></pre>
+  <p>
+    The demo and the test suite need a source checkout; the published report
+    does not include them. In a source checkout, rebuild and test with:
   </p>
   <ul>
     <li><code>python3 demo.py</code></li>
     <li><code>python3 -m pytest -q</code></li>
     <li><code>python3 verify_certificate.py output/certificate.json</code></li>
-    <li><code>cd lean &amp;&amp; ./check.sh</code></li>
   </ul>
 
 

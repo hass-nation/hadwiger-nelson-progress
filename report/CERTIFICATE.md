@@ -1,8 +1,11 @@
 # Moser spindle certificate
 
-`output/certificate.json` is a small, machine-readable proof that the
+`certificate.json` is a small, machine-readable proof that the
 Moser spindle needs four colors. It holds the seven points, the eleven
 unit edges, a proper four-coloring, and the two tips.
+
+In a source checkout the file is `output/certificate.json`. The published
+report has it beside this page.
 
 The checker `verify_certificate.py` uses only the Python standard
 library. It does not import the `hn` package. It proves these facts
@@ -20,14 +23,21 @@ the plane needs at least four colors.
 
 ## Run the checker
 
-From this folder:
+From the published report folder:
+
+```sh
+python3 verify_certificate.py
+```
+
+From a source checkout:
 
 ```sh
 python3 verify_certificate.py output/certificate.json
 ```
 
-The path is optional. The default is `output/certificate.json` next to
-the script. The checker prints one `PASS` or `FAIL` line per check, then
+The path is optional. The checker uses `output/certificate.json` when it
+exists. Otherwise it uses `certificate.json` beside the script. The
+checker prints one `PASS` or `FAIL` line per check, then
 `VERDICT: ALL CHECKS PASSED` or `VERDICT: FAILED`. It exits with status
 0 only when every check passes.
 
@@ -79,6 +89,9 @@ coloring, but it cannot check that the file was not edited. A changed
 coordinate or edge makes a check fail, so a wrong file does not pass.
 
 ## Regenerate it
+
+This needs a source checkout. The published report does not include
+`demo.py` or the `hn` package.
 
 The demo writes the certificate:
 

@@ -5,9 +5,11 @@ This script does not import the hn package.  It reads the JSON file,
 rebuilds the exact field arithmetic from the written coefficients, and
 checks every claim.  Run it from anywhere:
 
+    python3 verify_certificate.py
     python3 verify_certificate.py output/certificate.json
 
-The default path is output/certificate.json next to this script.
+The default is output/certificate.json in a source checkout. In the
+published report it is certificate.json beside this script.
 """
 
 from __future__ import annotations
@@ -149,7 +151,10 @@ class Report:
 
 def default_path() -> str:
     here = os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(here, "output", "certificate.json")
+    source = os.path.join(here, "output", "certificate.json")
+    if os.path.exists(source):
+        return source
+    return os.path.join(here, "certificate.json")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -163,7 +168,10 @@ def main(argv: list[str] | None = None) -> int:
         "path",
         nargs="?",
         default=default_path(),
-        help="JSON certificate (default: output/certificate.json next to this script)",
+        help=(
+            "JSON certificate (default: output/certificate.json in a source "
+            "checkout, certificate.json beside this script in the published report)"
+        ),
     )
     args = parser.parse_args(argv)
 
