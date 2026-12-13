@@ -180,13 +180,27 @@ a:hover { color: var(--accent); }
   <h1>How many colors does the plane need?</h1>
   <p class="lede">
     Paint every point of an infinite flat plane. Two points that are exactly
-    one unit apart must not get the same color. The answer is known to be 5, 6 or 7. This page proves both ends of that range: at least 5 with exact unit-distance graphs, and at most 7 with a tiling.
+    one unit apart must not get the same color. The classical answer is one of 5, 6 or 7. This page proves both ends of that range: at least 5 with exact unit-distance graphs, and at most 7 with a tiling.
+  </p>
+
+  <p class="small" id="status-2026">
+    <strong>Status, December 2026.</strong> This essay proves the classical
+    range: at least 5 colors and at most 7. The 509-vertex, 2,259-edge graph
+    below was the public edge record when the essay was written; it is now a
+    verified historical example. In November 2026 the public record moved to
+    449 vertices and 2,198 edges (Heule and Przybocki,
+    <a href="https://arxiv.org/abs/2611.28518">arXiv:2611.28518</a>) and then
+    to 440 vertices and 2,099 edges (deNeve,
+    <a href="https://github.com/numbersandcode/440-Vertex-Hadwiger-Nelson-5-Chromatic-Graph">GitHub</a>).
+    In September 2026 an OpenAI preprint reported a proof that the plane is
+    not 5-colorable, which would leave 6 or 7 as the open value. This essay
+    does not check that preprint and makes no claim about it.
   </p>
 
   <div class="cards">
     <div class="card">
       <div class="big">&ge; 5</div>
-      <div class="label">The Moser spindle needs 4 colors. A 509-vertex graph, checked with two solvers, needs 5.</div>
+      <div class="label">The Moser spindle needs 4 colors. A 509-vertex graph, checked with two solvers, needs 5; it was the public edge record until November 2026.</div>
     </div>
     <div class="card">
       <div class="big">&le; 7</div>
@@ -298,6 +312,13 @@ a:hover { color: var(--accent); }
     five colors. The graph on this page is a 509-vertex graph from
     J. Parts's 2020 construction, reduced to 2259 edges by Mohammed Amer.
     Every edge has length exactly 1.
+  </p>
+  <p class="small">
+    This graph was the public edge record when the essay was written. It is
+    now a verified historical example. The current public record is a
+    440-vertex, 2,099-edge graph by Erik deNeve (23 November 2026), after
+    the 449-vertex, 2,198-edge graph of Heule and Przybocki. See the status
+    note at the top.
   </p>
   <p>
     The graph has no proper 4-coloring. The page encodes that question as a
@@ -426,6 +447,9 @@ a:hover { color: var(--accent); }
 <p>
   The contrast is the point. The unit-distance rule is the same in
   Q<sup>2</sup> and R<sup>2</sup>, but the answers are very different.
+  The real plane was long known to need 5, 6 or 7 colors. A September 2026
+  OpenAI preprint is reported to rule out 5 colors; this essay does not
+  check that preprint.
   The hard part of the Hadwiger&ndash;Nelson problem is the continuum: the
   real plane has points that no rational coloring can separate.
 </p>
@@ -487,7 +511,7 @@ a:hover { color: var(--accent); }
 
 
   <h2 id="standing">Where the problem stands</h2>
-  <p>In 2018 Aubrey de Grey built a unit-distance graph that needs five colors. This page verifies one such graph with exact coordinates and two SAT solvers; the 2018 result raised the lower bound from 4 to 5. Seven colors are still enough, and nobody has proved that five or six suffice. The answer is one of 5, 6 or 7, and the exact value is open.</p>
+  <p>In 2018 Aubrey de Grey built a unit-distance graph that needs five colors. This page verifies one such graph with exact coordinates and two SAT solvers; the 2018 result raised the lower bound from 4 to 5. Seven colors are still enough, and it is not known whether six colors suffice. Classically the answer is one of 5, 6 or 7; a September 2026 preprint reports at least 6, leaving 6 or 7 open, but this page does not check it.</p>
 
   
   <h2 id="method">How this page was made</h2>
